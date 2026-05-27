@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: var(--bg-color);
+  --color-foreground: var(--fg-color);
+  --color-primary: var(--primary-color);
+  --color-border: var(--border-color);
+  --color-muted: var(--muted-color);
+  --color-muted-foreground: var(--muted-fg-color);
+  --color-surface: var(--surface-color);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Tema Claro: Limpio, minimalista y corporativo/fitness */
+    --bg-color: hsl(210, 40%, 98%); /* Off-white ligeramente azulado */
+    --fg-color: hsl(222, 47%, 11%); /* Texto oscuro profundo, no negro puro */
+    --primary-color: hsl(221, 83%, 53%); /* Azul eléctrico/Cobalto (Muy profesional y energético) */
+    --border-color: hsl(214, 32%, 91%);
+    --muted-color: hsl(210, 40%, 96%);
+    --muted-fg-color: hsl(215, 16%, 47%);
+    --surface-color: rgba(255, 255, 255, 1);
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(226, 232, 240, 0.6);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* Tema Oscuro: Slate/Midnight profundo, estilo Apple Fitness / Whoop */
+      --bg-color: hsl(222, 47%, 11%); /* Slate oscuro */
+      --fg-color: hsl(210, 40%, 98%); /* Texto claro cristalino */
+      --primary-color: hsl(217, 91%, 60%); /* Azul vibrante adaptado a fondo oscuro */
+      --border-color: hsl(217, 33%, 17%);
+      --muted-color: hsl(217, 33%, 17%);
+      --muted-fg-color: hsl(215, 20%, 65%);
+      --surface-color: hsl(222, 47%, 13%);
+      --glass-bg: rgba(30, 41, 59, 0.4);
+      --glass-border: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  *, ::before, ::after {
+    border-color: var(--color-border);
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    min-height: 100vh;
+    transition: background-color 0.4s ease, color 0.4s ease;
+    /* Un gradiente radial muy sutil, casi imperceptible para no ser ruidoso */
+    background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.05) 0%, transparent 40%);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .glass {
+    background-color: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  }
 }
