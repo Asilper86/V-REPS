@@ -8,10 +8,12 @@ import {
   faChartSimple, 
   faGear,
   faPlus,
-  faServer
+  faServer,
+  faTimes,
+  faSpinner
 } from '@fortawesome/free-solid-svg-icons';
 
-// Tipos para nuestros datos de Prisma
+// Tipos para nuestros datos
 interface Exercise {
   id: string;
   name: string;
@@ -23,9 +25,22 @@ interface Exercise {
 export default function Home() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Estado para controlar el modal del formulario
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Estado para los campos del formulario
+  const [formData, setFormData] = useState({
+    name: '',
+    muscleGroup: '',
+    equipment: '',
+    description: ''
+  });
 
-  // Efecto para consultar el backend
-  useEffect(() => {
+  // Función para cargar los ejercicios
+  const fetchExercises = () => {
+    setLoading(true);
     fetch('http://localhost:5000/api/exercises')
       .then(res => res.json())
       .then(data => {
@@ -36,10 +51,42 @@ export default function Home() {
         console.error("Error conectando al backend", err);
         setLoading(false);
       });
+  };
+
+  // Cargar datos al iniciar
+  useEffect(() => {
+    fetchExercises();
   }, []);
 
+  // Función para manejar el envío del formulario
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault(); // Evita que la página se recargue
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('http://localhost:5000/api/exercises', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        // Limpiar formulario, cerrar modal y recargar lista
+        setFormData({ name: '', muscleGroup: '', equipment: '', description: '' });
+        setIsModalOpen(false);
+        fetchExercises();
+      } else {
+        console.error("Error al guardar el ejercicio");
+      }
+    } catch (error) {
+      console.error("Error de red", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <main className="min-h-screen p-4 md:p-8 lg:p-12 flex flex-col items-center pb-24">
+    <main className="min-h-screen p-4 md:p-8 lg:p-12 flex flex-col items-center pb-24 relative">
       {/* Cabecera Responsiva */}
       <header className="w-full max-w-4xl pt-4 pb-8 md:pb-12 flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-4">
         <div>
@@ -56,13 +103,16 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Contenido Principal - Grid Adaptable a PC, Tablet y Móvil */}
+      {/* Contenido Principal */}
       <section className="w-full max-w-4xl space-y-6">
         <div className="flex justify-between items-end border-b border-border pb-4">
           <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-3">
             Tus Ejercicios
           </h2>
-          <button className="flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full font-semibold hover:bg-primary/20 transition-colors text-sm md:text-base">
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-full font-bold hover:bg-primary/90 hover:scale-105 transition-all shadow-lg text-sm md:text-base cursor-pointer"
+          >
             <FontAwesomeIcon icon={faPlus} />
             <span className="hidden md:inline">Añadir Ejercicio</span>
           </button>
@@ -71,7 +121,7 @@ export default function Home() {
         {loading ? (
           <div className="w-full h-40 glass rounded-2xl flex items-center justify-center animate-pulse">
             <FontAwesomeIcon icon={faServer} className="text-muted-foreground text-2xl mr-3 animate-bounce" />
-            <span className="text-muted-foreground font-medium">Conectando con la base de datos...</span>
+            <span className="text-muted-foreground font-medium">Sincronizando...</span>
           </div>
         ) : exercises.length === 0 ? (
           <div className="w-full h-40 glass rounded-2xl flex flex-col items-center justify-center text-center p-6 border-dashed border-2 border-border">
@@ -108,7 +158,91 @@ export default function Home() {
         )}
       </section>
 
-      {/* Barra de navegación flotante - Adaptable a Tablet y PC (se vuelve sidebar o se oculta) */}
+      {/* MODAL: Formulario para añadir ejercicio */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="glass w-full max-w-lg rounded-3xl p-6 md:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200 border-border">
+            
+            <button 
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-6 right-6 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <FontAwesomeIcon icon={faTimes} className="text-xl" />
+            </button>
+            
+            <h2 className="text-2xl font-bold mb-6">Nuevo Ejercicio</h2>
+            
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold mb-1">Nombre</label>
+                <input 
+                  required
+                  type="text" 
+                  placeholder="Ej: Sentadilla Libre"
+                  className="w-full bg-background/50 border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">Músculo Principal</label>
+                  <input 
+                    required
+                    type="text" 
+                    placeholder="Ej: Piernas"
+                    className="w-full bg-background/50 border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    value={formData.muscleGroup}
+                    onChange={(e) => setFormData({...formData, muscleGroup: e.target.value})}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1">Equipamiento</label>
+                  <input 
+                    type="text" 
+                    placeholder="Ej: Barra"
+                    className="w-full bg-background/50 border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    value={formData.equipment}
+                    onChange={(e) => setFormData({...formData, equipment: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">Instrucciones</label>
+                <textarea 
+                  rows={3}
+                  placeholder="Técnica correcta..."
+                  className="w-full bg-background/50 border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                />
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-6 py-3 rounded-xl font-bold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-6 py-3 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? <FontAwesomeIcon icon={faSpinner} spin /> : <FontAwesomeIcon icon={faPlus} />}
+                  Guardar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Barra de navegación flotante */}
       <div className="fixed bottom-6 w-[calc(100%-2rem)] md:w-[400px] h-16 glass rounded-full flex justify-around items-center px-6 shadow-2xl z-50">
         <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary cursor-pointer hover:bg-primary transition-colors hover:text-white group relative">
           <FontAwesomeIcon icon={faHome} />
